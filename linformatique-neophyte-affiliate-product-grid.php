@@ -3,7 +3,7 @@
  * Plugin Name: Affiliate Product Grid - Linformatique Néophyte
  * Plugin URI: https://www.linformatiquepourlesneophytes.fr/affiliate-product-grid/
  * Description: Create several affiliate product grids with title, image, price and link, and display them anywhere with the [liapg_grid grid="christmas"] shortcode. Bulk import/export included.
- * Version: 1.1.1
+ * Version: 1.3.0
  * Requires at least: 6.0
  * Requires PHP: 7.4
  * Author: L'Informatique pour les Néophytes
@@ -26,7 +26,7 @@ if ( ! class_exists( 'LIAPG_Affiliate_Grids_Plugin' ) ) :
 
 class LIAPG_Affiliate_Grids_Plugin {
 
-	const VERSION           = '1.1.1';
+	const VERSION           = '1.3.0';
 	const OPTION_DISCLOSURE = 'liapg_disclosure_text';
 	const OPTION_AFFICHAGE  = 'liapg_affichage_settings';
 
@@ -159,6 +159,32 @@ class LIAPG_Affiliate_Grids_Plugin {
 			<label for="liapg_bouton_url"><?php esc_html_e( 'Button link (optional)', 'linformatique-neophyte-affiliate-product-grid' ); ?></label>
 			<input type="url" id="liapg_bouton_url" name="liapg_bouton_url" value="" placeholder="<?php esc_attr_e( 'Leave empty to use the default generic link from Settings', 'linformatique-neophyte-affiliate-product-grid' ); ?>">
 		</div>
+
+			<div class="form-field">
+				<label for="liapg_colonnes"><?php esc_html_e( 'Columns (0 = automatic)', 'linformatique-neophyte-affiliate-product-grid' ); ?></label>
+				<input type="number" min="0" max="8" id="liapg_colonnes" name="liapg_colonnes" value="0" style="width:100px;">
+			</div>
+			<div class="form-field">
+				<label for="liapg_lignes"><?php esc_html_e( 'Visible rows (0 = all)', 'linformatique-neophyte-affiliate-product-grid' ); ?></label>
+				<input type="number" min="0" max="20" id="liapg_lignes" name="liapg_lignes" value="0" style="width:100px;">
+				<p><?php esc_html_e( 'Used with scrolling: number of rows visible at once.', 'linformatique-neophyte-affiliate-product-grid' ); ?></p>
+			</div>
+			<div class="form-field">
+				<label for="liapg_scroll"><?php esc_html_e( 'Scrolling', 'linformatique-neophyte-affiliate-product-grid' ); ?></label>
+				<select id="liapg_scroll" name="liapg_scroll">
+					<option value="none"><?php esc_html_e( 'None (show everything)', 'linformatique-neophyte-affiliate-product-grid' ); ?></option>
+					<option value="horizontal"><?php esc_html_e( 'Horizontal', 'linformatique-neophyte-affiliate-product-grid' ); ?></option>
+					<option value="vertical"><?php esc_html_e( 'Vertical', 'linformatique-neophyte-affiliate-product-grid' ); ?></option>
+				</select>
+			</div>
+			<div class="form-field">
+				<label for="liapg_taille"><?php esc_html_e( 'Tile size', 'linformatique-neophyte-affiliate-product-grid' ); ?></label>
+				<select id="liapg_taille" name="liapg_taille">
+					<option value="small"><?php esc_html_e( 'Small', 'linformatique-neophyte-affiliate-product-grid' ); ?></option>
+					<option value="medium" selected><?php esc_html_e( 'Medium', 'linformatique-neophyte-affiliate-product-grid' ); ?></option>
+					<option value="large"><?php esc_html_e( 'Big', 'linformatique-neophyte-affiliate-product-grid' ); ?></option>
+				</select>
+			</div>
 		<?php
 	}
 
@@ -171,6 +197,16 @@ class LIAPG_Affiliate_Grids_Plugin {
 		$actif   = get_term_meta( $term->term_id, '_liapg_bouton_actif', true );
 		$libelle = get_term_meta( $term->term_id, '_liapg_bouton_libelle', true );
 		$url     = get_term_meta( $term->term_id, '_liapg_bouton_url', true );
+		$colonnes = absint( get_term_meta( $term->term_id, '_liapg_colonnes', true ) );
+		$lignes   = absint( get_term_meta( $term->term_id, '_liapg_lignes', true ) );
+		$scroll   = get_term_meta( $term->term_id, '_liapg_scroll', true );
+		$taille   = get_term_meta( $term->term_id, '_liapg_taille', true );
+		if ( ! in_array( $taille, array( 'small', 'large' ), true ) ) {
+			$taille = 'medium';
+		}
+		if ( ! in_array( $scroll, array( 'horizontal', 'vertical' ), true ) ) {
+			$scroll = 'none';
+		}
 		?>
 		<tr class="form-field">
 			<th scope="row"><?php esc_html_e( 'Shortcode', 'linformatique-neophyte-affiliate-product-grid' ); ?></th>
@@ -198,6 +234,42 @@ class LIAPG_Affiliate_Grids_Plugin {
 			<th scope="row"><label for="liapg_bouton_url"><?php esc_html_e( 'Button link', 'linformatique-neophyte-affiliate-product-grid' ); ?></label></th>
 			<td>
 				<input type="url" id="liapg_bouton_url" name="liapg_bouton_url" value="<?php echo esc_attr( $url ); ?>" placeholder="<?php esc_attr_e( 'Leave empty to use the default generic link from Settings', 'linformatique-neophyte-affiliate-product-grid' ); ?>" style="width:100%;max-width:400px;">
+			</td>
+		</tr>
+
+		<tr class="form-field">
+			<th scope="row"><label for="liapg_colonnes"><?php esc_html_e( 'Columns', 'linformatique-neophyte-affiliate-product-grid' ); ?></label></th>
+			<td>
+				<input type="number" min="0" max="8" id="liapg_colonnes" name="liapg_colonnes" value="<?php echo esc_attr( $colonnes ); ?>" style="width:100px;">
+				<p class="description"><?php esc_html_e( '0 = automatic (adapts to the screen width). Otherwise the exact number of columns (reduced to 2 on small phones).', 'linformatique-neophyte-affiliate-product-grid' ); ?></p>
+			</td>
+		</tr>
+		<tr class="form-field">
+			<th scope="row"><label for="liapg_lignes"><?php esc_html_e( 'Visible rows', 'linformatique-neophyte-affiliate-product-grid' ); ?></label></th>
+			<td>
+				<input type="number" min="0" max="20" id="liapg_lignes" name="liapg_lignes" value="<?php echo esc_attr( $lignes ); ?>" style="width:100px;">
+				<p class="description"><?php esc_html_e( 'Number of rows visible at once when scrolling is enabled. 0 = show everything (no scrolling).', 'linformatique-neophyte-affiliate-product-grid' ); ?></p>
+			</td>
+		</tr>
+		<tr class="form-field">
+			<th scope="row"><label for="liapg_scroll"><?php esc_html_e( 'Scrolling', 'linformatique-neophyte-affiliate-product-grid' ); ?></label></th>
+			<td>
+				<select id="liapg_scroll" name="liapg_scroll">
+					<option value="none" <?php selected( $scroll, 'none' ); ?>><?php esc_html_e( 'None (show everything)', 'linformatique-neophyte-affiliate-product-grid' ); ?></option>
+					<option value="horizontal" <?php selected( $scroll, 'horizontal' ); ?>><?php esc_html_e( 'Horizontal', 'linformatique-neophyte-affiliate-product-grid' ); ?></option>
+					<option value="vertical" <?php selected( $scroll, 'vertical' ); ?>><?php esc_html_e( 'Vertical', 'linformatique-neophyte-affiliate-product-grid' ); ?></option>
+				</select>
+			</td>
+		</tr>
+		<tr class="form-field">
+			<th scope="row"><label for="liapg_taille"><?php esc_html_e( 'Tile size', 'linformatique-neophyte-affiliate-product-grid' ); ?></label></th>
+			<td>
+				<select id="liapg_taille" name="liapg_taille">
+					<option value="small" <?php selected( $taille, 'small' ); ?>><?php esc_html_e( 'Small', 'linformatique-neophyte-affiliate-product-grid' ); ?></option>
+					<option value="medium" <?php selected( $taille, 'medium' ); ?>><?php esc_html_e( 'Medium', 'linformatique-neophyte-affiliate-product-grid' ); ?></option>
+					<option value="large" <?php selected( $taille, 'large' ); ?>><?php esc_html_e( 'Big', 'linformatique-neophyte-affiliate-product-grid' ); ?></option>
+				</select>
+				<p class="description"><?php esc_html_e( 'With "Columns" set to 0, the size changes how wide the tiles are. With a fixed number of columns, it changes the size of the text and spacing inside the tiles.', 'linformatique-neophyte-affiliate-product-grid' ); ?></p>
 			</td>
 		</tr>
 		<?php
@@ -238,6 +310,13 @@ class LIAPG_Affiliate_Grids_Plugin {
 		if ( isset( $_POST['liapg_bouton_url'] ) ) {
 			update_term_meta( $term_id, '_liapg_bouton_url', esc_url_raw( wp_unslash( $_POST['liapg_bouton_url'] ) ) );
 		}
+
+		update_term_meta( $term_id, '_liapg_colonnes', isset( $_POST['liapg_colonnes'] ) ? min( 8, absint( wp_unslash( $_POST['liapg_colonnes'] ) ) ) : 0 );
+		update_term_meta( $term_id, '_liapg_lignes', isset( $_POST['liapg_lignes'] ) ? min( 20, absint( wp_unslash( $_POST['liapg_lignes'] ) ) ) : 0 );
+		$scroll = isset( $_POST['liapg_scroll'] ) ? sanitize_key( wp_unslash( $_POST['liapg_scroll'] ) ) : 'none';
+		update_term_meta( $term_id, '_liapg_scroll', in_array( $scroll, array( 'horizontal', 'vertical' ), true ) ? $scroll : 'none' );
+		$taille = isset( $_POST['liapg_taille'] ) ? sanitize_key( wp_unslash( $_POST['liapg_taille'] ) ) : 'medium';
+		update_term_meta( $term_id, '_liapg_taille', in_array( $taille, array( 'small', 'large' ), true ) ? $taille : 'medium' );
 	}
 
 	/* =====================================================================
@@ -560,21 +639,33 @@ JS;
 		.liapg-credit { font-size: 11.5px; color: #9ca3af; text-align: right; margin: 10px 0 0 0; }
 		.liapg-credit a { color: #9ca3af; }
 		.liapg-grid-wrapper { --liapg-primaire: #3b82f6; --liapg-primaire-hover: #2563eb; --liapg-fond: #ffffff; --liapg-texte: #1f2937; --liapg-bordure: #e5e7eb; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; color: var(--liapg-texte); margin: 24px 0; }
-		.liapg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
+		.liapg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--liapg-tile-min, 220px), 1fr)); gap: var(--liapg-gap, 20px); }
+		.liapg-grid--cols { grid-template-columns: repeat(var(--liapg-cols, 3), minmax(0, 1fr)); }
+		.liapg-grid--small { --liapg-tile-min: 150px; --liapg-tile-min-m: 120px; --liapg-fs: 0.88; }
+		.liapg-grid--medium { --liapg-tile-min: 220px; --liapg-tile-min-m: 150px; --liapg-fs: 1; }
+		.liapg-grid--large { --liapg-tile-min: 300px; --liapg-tile-min-m: 200px; --liapg-fs: 1.12; }
+		.liapg-grid--h, .liapg-grid--v { position: relative; box-sizing: border-box; padding: 6px 4px 10px 4px; }
+		.liapg-grid--v { overflow-y: auto; overflow-x: hidden; }
+		.liapg-grid--h { grid-template-columns: none; grid-template-rows: repeat(var(--liapg-rows, 1), auto); grid-auto-flow: column; grid-auto-columns: calc((100% - (var(--liapg-cols, 3) - 1) * var(--liapg-gap, 20px)) / var(--liapg-cols, 3)); overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity; }
+		.liapg-grid--h > .liapg-carte { scroll-snap-align: start; }
 		.liapg-carte { border: 1px solid var(--liapg-bordure); border-radius: 12px; overflow: hidden; background: var(--liapg-fond); display: flex; flex-direction: column; transition: box-shadow 0.2s ease, transform 0.2s ease; }
 		.liapg-carte:hover { box-shadow: 0 6px 18px rgba(59, 130, 246, 0.15); transform: translateY(-3px); }
 		.liapg-image-lien { display: block; background: #f3f4f6; }
 		.liapg-image-lien img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; }
-		.liapg-info { padding: 12px 14px 16px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
-		.liapg-titre-lien { font-size: 0.98rem; font-weight: 600; color: var(--liapg-texte); text-decoration: none; line-height: 1.3; }
+		.liapg-info { padding: calc(12px * var(--liapg-fs, 1)) calc(14px * var(--liapg-fs, 1)) calc(16px * var(--liapg-fs, 1)) calc(14px * var(--liapg-fs, 1)); display: flex; flex-direction: column; gap: 6px; flex: 1; }
+		.liapg-titre-lien { font-size: calc(0.98rem * var(--liapg-fs, 1)); font-weight: 600; color: var(--liapg-texte); text-decoration: none; line-height: 1.3; }
 		.liapg-titre-lien:hover { color: var(--liapg-primaire); text-decoration: underline; }
-		.liapg-prix { font-size: 0.95rem; font-weight: 700; color: var(--liapg-primaire); margin-top: auto; }
-		.liapg-cta { margin-top: 8px; display: inline-block; text-align: center; font-size: 0.85rem; font-weight: 600; color: #fff; background: var(--liapg-primaire); padding: 8px 10px; border-radius: 8px; text-decoration: none; }
+		.liapg-prix { font-size: calc(0.95rem * var(--liapg-fs, 1)); font-weight: 700; color: var(--liapg-primaire); margin-top: auto; }
+		.liapg-cta { margin-top: 8px; display: inline-block; text-align: center; font-size: calc(0.85rem * var(--liapg-fs, 1)); font-weight: 600; color: #fff; background: var(--liapg-primaire); padding: 8px 10px; border-radius: 8px; text-decoration: none; }
 		.liapg-cta:hover { background: var(--liapg-primaire-hover); }
 		.liapg-carte-plus { display: flex; align-items: center; justify-content: center; text-align: center; background: var(--liapg-primaire); border-color: var(--liapg-primaire); text-decoration: none; padding: 20px 16px; min-height: 100%; transition: background 0.2s ease, transform 0.2s ease; }
 		.liapg-carte-plus:hover { background: var(--liapg-primaire-hover); transform: translateY(-3px); }
-		.liapg-plus-libelle { color: #fff; font-weight: 700; font-size: 1rem; }
-		@media (max-width: 480px) { .liapg-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; } }
+		.liapg-plus-libelle { color: #fff; font-weight: 700; font-size: calc(1rem * var(--liapg-fs, 1)); }
+		@media (max-width: 480px) {
+			.liapg-grid { --liapg-gap: 14px; grid-template-columns: repeat(auto-fill, minmax(var(--liapg-tile-min-m, 150px), 1fr)); }
+			.liapg-grid--cols { grid-template-columns: repeat(var(--liapg-cols-m, 2), minmax(0, 1fr)); }
+			.liapg-grid--h { grid-template-columns: none; grid-auto-columns: calc((100% - (var(--liapg-cols-m, 2) - 1) * var(--liapg-gap, 14px)) / var(--liapg-cols-m, 2)); }
+		}
 		";
 		wp_register_style( 'liapg-style', false, array(), self::VERSION );
 		wp_enqueue_style( 'liapg-style' );
@@ -584,6 +675,38 @@ JS;
 	/* =====================================================================
 	 * 9ter) EXPORT (to re-import on another site)
 	 * ===================================================================== */
+
+	public function register_front_script() {
+		if ( wp_script_is( 'liapg-front', 'enqueued' ) ) {
+			return;
+		}
+		wp_register_script( 'liapg-front', false, array(), self::VERSION, true );
+		wp_enqueue_script( 'liapg-front' );
+		$js = <<<'JS'
+(function(){
+	function fit(g){
+		g.style.maxHeight = '';
+		var rows = parseInt(g.getAttribute('data-rows'), 10) || 0;
+		if(!rows){ return; }
+		var cards = g.querySelectorAll(':scope > .liapg-carte');
+		if(!cards.length){ return; }
+		var top0 = cards[0].offsetTop, cols = 0;
+		while(cols < cards.length && cards[cols].offsetTop === top0){ cols++; }
+		var c = cards[Math.min(rows * cols, cards.length) - 1];
+		var pad = parseFloat(getComputedStyle(g).paddingBottom) || 0;
+		g.style.maxHeight = (c.offsetTop + c.offsetHeight + pad) + 'px';
+	}
+	function run(){
+		var list = document.querySelectorAll('.liapg-grid--v');
+		for(var i = 0; i < list.length; i++){ fit(list[i]); }
+	}
+	if(document.readyState === 'loading'){ document.addEventListener('DOMContentLoaded', run); } else { run(); }
+	window.addEventListener('load', run);
+	window.addEventListener('resize', run);
+})();
+JS;
+		wp_add_inline_script( 'liapg-front', $js );
+	}
 
 	public function register_export_page() {
 		add_submenu_page( 'edit.php?post_type=liapg_product', __( 'Export List', 'linformatique-neophyte-affiliate-product-grid' ), __( 'Export List', 'linformatique-neophyte-affiliate-product-grid' ), 'edit_posts', 'liapg-export', array( $this, 'render_export_page' ) );
@@ -947,9 +1070,10 @@ JS;
 	 * ===================================================================== */
 
 	public function shortcode( $atts ) {
-		$atts = shortcode_atts( array( 'grid' => '', 'ids' => '', 'limit' => -1, 'price' => '' ), $atts, 'liapg_grid' );
+		$atts = shortcode_atts( array( 'grid' => '', 'ids' => '', 'limit' => -1, 'price' => '', 'columns' => '', 'rows' => '', 'scroll' => '', 'size' => '' ), $atts, 'liapg_grid' );
 
 		$this->register_styles();
+		$this->register_front_script();
 
 		$args = array(
 			'post_type'      => 'liapg_product',
@@ -989,12 +1113,20 @@ JS;
 		$bouton_actif   = false;
 		$bouton_libelle = '';
 		$bouton_url     = '';
+		$mise_cols      = 0;
+		$mise_rows      = 0;
+		$mise_scroll    = 'none';
+		$mise_taille    = 'medium';
 		if ( ! empty( $atts['grid'] ) ) {
 			$terme_grille = get_term_by( 'slug', sanitize_title( $atts['grid'] ), 'liapg_grid' );
 			if ( $terme_grille ) {
 				$bouton_actif   = '1' === get_term_meta( $terme_grille->term_id, '_liapg_bouton_actif', true );
 				$bouton_libelle = get_term_meta( $terme_grille->term_id, '_liapg_bouton_libelle', true );
 				$bouton_url     = get_term_meta( $terme_grille->term_id, '_liapg_bouton_url', true );
+				$mise_cols      = absint( get_term_meta( $terme_grille->term_id, '_liapg_colonnes', true ) );
+				$mise_rows      = absint( get_term_meta( $terme_grille->term_id, '_liapg_lignes', true ) );
+				$mise_scroll    = get_term_meta( $terme_grille->term_id, '_liapg_scroll', true );
+				$mise_taille    = get_term_meta( $terme_grille->term_id, '_liapg_taille', true );
 			}
 		}
 		if ( ! $bouton_libelle ) {
@@ -1006,6 +1138,43 @@ JS;
 		// The card only shows if the grid explicitly enabled it AND a link is available (dedicated or default).
 		$afficher_bouton_plus = $bouton_actif && ! empty( $bouton_url );
 
+		// Layout: shortcode attributes override the grid's own settings.
+		$cols   = '' !== $atts['columns'] ? absint( $atts['columns'] ) : $mise_cols;
+		$rows   = '' !== $atts['rows'] ? absint( $atts['rows'] ) : $mise_rows;
+		$scroll = '' !== $atts['scroll'] ? sanitize_key( $atts['scroll'] ) : $mise_scroll;
+		if ( ! in_array( $scroll, array( 'horizontal', 'vertical' ), true ) ) {
+			$scroll = 'none';
+		}
+		$cols = min( $cols, 8 );
+		$rows = min( $rows, 20 );
+		if ( 'horizontal' === $scroll ) {
+			$cols = $cols < 1 ? 3 : $cols;
+			$rows = $rows < 1 ? 1 : $rows;
+		}
+		$taille = '' !== $atts['size'] ? sanitize_key( $atts['size'] ) : $mise_taille;
+		if ( 'big' === $taille ) {
+			$taille = 'large';
+		}
+		if ( ! in_array( $taille, array( 'small', 'large' ), true ) ) {
+			$taille = 'medium';
+		}
+		$grid_classes = 'liapg-grid liapg-grid--' . $taille;
+		$grid_style   = '';
+		$grid_rows    = 0;
+		if ( $cols > 0 ) {
+			$grid_style = '--liapg-cols:' . $cols . ';--liapg-cols-m:' . min( $cols, 2 ) . ';';
+			if ( 'horizontal' !== $scroll ) {
+				$grid_classes .= ' liapg-grid--cols';
+			}
+		}
+		if ( 'horizontal' === $scroll ) {
+			$grid_classes .= ' liapg-grid--h';
+			$grid_style   .= '--liapg-rows:' . $rows . ';';
+		} elseif ( 'vertical' === $scroll && $rows > 0 ) {
+			$grid_classes .= ' liapg-grid--v';
+			$grid_rows     = $rows;
+		}
+
 		ob_start();
 		?>
 		<div class="liapg-grid-wrapper">
@@ -1015,7 +1184,7 @@ JS;
 			<?php if ( $mention_amazon ) : ?>
 				<p class="liapg-disclosure liapg-disclosure-amazon"><?php echo esc_html( $mention_amazon ); ?></p>
 			<?php endif; ?>
-			<div class="liapg-grid">
+			<div class="<?php echo esc_attr( $grid_classes ); ?>"<?php if ( $grid_style ) : ?> style="<?php echo esc_attr( $grid_style ); ?>"<?php endif; ?><?php if ( $grid_rows ) : ?> data-rows="<?php echo esc_attr( $grid_rows ); ?>"<?php endif; ?>>
 				<?php while ( $query->have_posts() ) : $query->the_post(); ?>
 					<?php
 					$post_id   = get_the_ID();

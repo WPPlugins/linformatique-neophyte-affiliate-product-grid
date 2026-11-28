@@ -4,7 +4,7 @@ Tags: affiliate, product grid, shortcode, affiliate links, product cards
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -138,6 +138,13 @@ The plugin is fully translation-ready. Translations can be contributed on transl
 2. Product settings and configuration interface in the WordPress dashboard.
 
 == Changelog ==
+= 1.3.0 =
+* New: choose the gift image directly from the Media Library.
+* New: the shortcode is now displayed for each grid in the admin, ready to copy.
+* New: set the number of columns and visible rows per grid.
+* New: optional horizontal or vertical scrolling per grid.
+* New: tile size per grid (Small, Medium, Big).
+* New: shortcode attributes columns, rows, scroll and size to override a grid's settings.
 
 = 1.0.0 =
 * Initial public release.
